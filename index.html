@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Video</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    #start {
+      position: fixed; inset: 0; z-index: 10; display: flex;
+      align-items: center; justify-content: center; flex-direction: column;
+      background: #111; color: #fff; font-family: sans-serif; gap: 16px;
+    }
+    #start button {
+      font-size: 20px; padding: 14px 32px; border: 0; border-radius: 10px;
+      background: #2d7ff9; color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <!-- iOS/Android дээр видео дуутай тоглуулахын тулд хэрэглэгч заавал товч дарах хэрэгтэй -->
+  <div id="start">
+    <p>Камерыг маркер руу чиглүүлнэ үү</p>
+    <button id="startBtn">Эхлэх</button>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: yes; uiLoading: yes"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets>
+      <video id="arVideo" src="./video.mp4" preload="auto"
+             loop playsinline webkit-playsinline crossorigin="anonymous"></video>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- targetIndex: 0 = targets.mind доторх эхний зураг -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- width 1 = маркерын өргөн. height-г видеоны харьцаагаар тааруулна (16:9 → 0.5625) -->
+      <a-video src="#arVideo" width="1" height="0.5625" position="0 0 0"></a-video>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const sceneEl = document.querySelector('a-scene');
+    const video = document.getElementById('arVideo');
+    const target = document.getElementById('target');
+    const startEl = document.getElementById('start');
+
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      // Видеог хэрэглэгчийн үйлдлээр "unlock" хийнэ (mobile autoplay хязгаарлалт)
+      try { await video.play(); video.pause(); } catch (e) {}
+      startEl.style.display = 'none';
+      sceneEl.systems['mindar-image-system'].start();
+    });
+
+    // Маркер олдвол видео тоглоно
+    target.addEventListener('targetFound', () => video.play());
+    // Маркер алдагдвал зогсооно
+    target.addEventListener('targetLost', () => video.pause());
+  </script>
+</body>
+</html>
